@@ -1,0 +1,9 @@
+
+.git
+.gitignore
+.vscode/
+build/
+*.o
+*.exe
+__pycache__/
+.venv/

@@ -1,3 +1,4 @@
+
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
@@ -32,26 +33,67 @@ void app_main(void) {
     char command[COMMAND_CAPACITY];
     size_t used = 0;
     int overlong = 0;
-    send_text("EmbeddedNet firmware ready\n", sizeof("EmbeddedNet firmware ready\n") - 1);
+
+    send_text(
+        "EmbeddedNet firmware ready\n",
+        sizeof("EmbeddedNet firmware ready\n") - 1
+    );
 
     for (;;) {
         uint8_t byte = 0;
-        int received = uart_read_bytes(SERIAL_PORT, &byte, 1, pdMS_TO_TICKS(100));
-        if (received <= 0) continue;
 
-        if (byte == '\r') continue;
+        int received = uart_read_bytes(
+            SERIAL_PORT,
+            &byte,
+            1,
+            pdMS_TO_TICKS(100)
+        );
+
+        if (received <= 0) {
+            continue;
+        }
+
+        if (byte == '\r') {
+            continue;
+        }
+
         if (byte == '\n') {
             if (overlong) {
                 const char error[] = "ERROR: COMMAND TOO LONG\n";
                 send_text(error, sizeof(error) - 1);
+
             } else {
+                // Terminate the received command string
                 command[used] = '\0';
+
+                // Allocate the response buffer
                 char response[64];
-                size_t length = protocol_handle(&state, command, response, sizeof(response));
-                send_text(response, length);
+                size_t length = 0;
+
+                protocol_status_t status = protocol_handle(
+                    &state,
+                    command,
+                    response,
+                    sizeof(response),
+                    &length
+                );
+
+                if (status == PROTOCOL_OK) {
+                    send_text(response, length);
+
+                } else if (status == PROTOCOL_BUFFER_TOO_SMALL) {
+                    const char error[] = "ERROR: RESPONSE TOO LONG\n";
+                    send_text(error, sizeof(error) - 1);
+
+                } else {
+                    const char error[] = "ERROR: INVALID ARGUMENT\n";
+                    send_text(error, sizeof(error) - 1);
+                }
             }
+
             used = 0;
             overlong = 0;
+
         } else if (!overlong) {
             if (used < sizeof(command) - 1) {
                 command[used++] = (char)byte;

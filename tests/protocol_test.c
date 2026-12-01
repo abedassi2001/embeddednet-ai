@@ -5,7 +5,17 @@
 
 static void check(device_state_t *state, const char *cmd, const char *expected) {
     char result[64];
-    size_t len = protocol_handle(state, cmd, result, sizeof result);
+    size_t len = 0;
+
+    protocol_status_t status = protocol_handle(
+        state,
+        cmd,
+        result,
+        sizeof result,
+        &len
+    );
+
+assert(status == PROTOCOL_OK);
     assert(len == strlen(expected));
     assert(strcmp(result, expected) == 0);
 }

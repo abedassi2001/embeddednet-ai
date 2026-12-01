@@ -1,3 +1,4 @@
+
 #ifndef EMBEDDEDNET_PROTOCOL_H
 #define EMBEDDEDNET_PROTOCOL_H
 
@@ -8,8 +9,18 @@ typedef struct {
     unsigned command_count;
 } device_state_t;
 
-/* Returns the number of characters written, excluding '\0'. */
-size_t protocol_handle(device_state_t *state, const char *command,
-                       char *response, size_t response_size);
+typedef enum {
+    PROTOCOL_OK,
+    PROTOCOL_BUFFER_TOO_SMALL,
+    PROTOCOL_INVALID_ARGUMENT
+} protocol_status_t;
+
+protocol_status_t protocol_handle(
+    device_state_t *state,
+    const char *command,
+    char *response,
+    size_t response_size,
+    size_t *written
+);
 
 #endif
