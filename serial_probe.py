@@ -1,6 +1,6 @@
 
 import serial
-
+import time
 commands = [
     ("PING", "PONG"),
     ("STATUS", "STATUS: OK"),
@@ -30,6 +30,9 @@ with serial.serial_for_url(
 
             if response == expected:
                 print(f"PASS: {command} -> {response}")
+                if command == "LED_ON":
+                    print("LED is ON — check Wokwi!")
+                    time.sleep(5)
                 break
         else:
             raise RuntimeError(

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "driver/uart.h"
+#include "driver/gpio.h"
 #include "esp_err.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -11,6 +12,7 @@
 
 #define SERIAL_PORT UART_NUM_0
 #define COMMAND_CAPACITY 64
+#define LED_PIN GPIO_NUM_18
 
 static void send_text(const char *text, size_t len) {
     uart_write_bytes(SERIAL_PORT, text, len);
@@ -26,8 +28,19 @@ void app_main(void) {
         .source_clk = UART_SCLK_DEFAULT,
     };
 
+    // Initialize UART
     ESP_ERROR_CHECK(uart_param_config(SERIAL_PORT, &config));
     ESP_ERROR_CHECK(uart_driver_install(SERIAL_PORT, 256, 0, 0, NULL, 0));
+
+    // Configure GPIO18 as an output
+    ESP_ERROR_CHECK(
+        gpio_set_direction(LED_PIN, GPIO_MODE_OUTPUT)
+    );
+
+    // Initially turn the LED off
+    ESP_ERROR_CHECK(
+        gpio_set_level(LED_PIN, 0)
+    );
 
     device_state_t state = {0};
     char command[COMMAND_CAPACITY];
@@ -63,10 +76,9 @@ void app_main(void) {
                 send_text(error, sizeof(error) - 1);
 
             } else {
-                // Terminate the received command string
+                // Terminate the received command
                 command[used] = '\0';
 
-                // Allocate the response buffer
                 char response[64];
                 size_t length = 0;
 
@@ -79,6 +91,16 @@ void app_main(void) {
                 );
 
                 if (status == PROTOCOL_OK) {
+
+                    // Update the physical GPIO for LED commands
+                    if (strcmp(command, "LED_ON") == 0 ||
+                        strcmp(command, "LED_OFF") == 0) {
+
+                        ESP_ERROR_CHECK(
+                            gpio_set_level(LED_PIN, state.led_on)
+                        );
+                    }
+
                     send_text(response, length);
 
                 } else if (status == PROTOCOL_BUFFER_TOO_SMALL) {
@@ -91,6 +113,7 @@ void app_main(void) {
                 }
             }
 
+            // Prepare for the next command
             used = 0;
             overlong = 0;
 
