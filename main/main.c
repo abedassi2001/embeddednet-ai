@@ -13,6 +13,7 @@
 #define SERIAL_PORT UART_NUM_0
 #define COMMAND_CAPACITY 64
 #define LED_PIN GPIO_NUM_18
+#define BUTTON_PIN GPIO_NUM_19
 
 static void send_text(const char *text, size_t len) {
     uart_write_bytes(SERIAL_PORT, text, len);
@@ -32,14 +33,20 @@ void app_main(void) {
     ESP_ERROR_CHECK(uart_param_config(SERIAL_PORT, &config));
     ESP_ERROR_CHECK(uart_driver_install(SERIAL_PORT, 256, 0, 0, NULL, 0));
 
-    // Configure GPIO18 as an output
+    // Configure LED output
     ESP_ERROR_CHECK(
         gpio_set_direction(LED_PIN, GPIO_MODE_OUTPUT)
     );
-
-    // Initially turn the LED off
     ESP_ERROR_CHECK(
         gpio_set_level(LED_PIN, 0)
+    );
+
+    // Configure button input with internal pull-up
+    ESP_ERROR_CHECK(
+        gpio_set_direction(BUTTON_PIN, GPIO_MODE_INPUT)
+    );
+    ESP_ERROR_CHECK(
+        gpio_set_pull_mode(BUTTON_PIN, GPIO_PULLUP_ONLY)
     );
 
     device_state_t state = {0};
@@ -76,8 +83,12 @@ void app_main(void) {
                 send_text(error, sizeof(error) - 1);
 
             } else {
-                // Terminate the received command
                 command[used] = '\0';
+
+                // Read current hardware button state
+                // LOW means pressed
+                state.button_pressed =
+                    (gpio_get_level(BUTTON_PIN) == 0);
 
                 char response[64];
                 size_t length = 0;
@@ -91,11 +102,8 @@ void app_main(void) {
                 );
 
                 if (status == PROTOCOL_OK) {
-
-                    // Update the physical GPIO for LED commands
                     if (strcmp(command, "LED_ON") == 0 ||
                         strcmp(command, "LED_OFF") == 0) {
-
                         ESP_ERROR_CHECK(
                             gpio_set_level(LED_PIN, state.led_on)
                         );
@@ -113,7 +121,6 @@ void app_main(void) {
                 }
             }
 
-            // Prepare for the next command
             used = 0;
             overlong = 0;
 

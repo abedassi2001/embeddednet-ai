@@ -12,6 +12,17 @@
       "attrs": {}
     },
     {
+      "type": "wokwi-pushbutton",
+      "id": "btn1",
+      "top": 130,
+      "left": 300,
+      "attrs": {
+        "color": "blue",
+        "label": "Input Button",
+        "bounce": "0"
+      }
+    },
+    {
       "type": "wokwi-led",
       "id": "led1",
       "top": -50,
@@ -34,7 +45,9 @@
   "connections": [
     ["esp:18", "r1:1", "green", []],
     ["r1:2", "led1:A", "green", []],
-    ["led1:C", "esp:GND.1", "black", []]
+    ["led1:C", "esp:GND.1", "black", []],
+    ["esp:19", "btn1:1.l", "blue", []],
+    ["btn1:2.l", "esp:GND.1", "black", []]
   ],
   "dependencies": {}
 }

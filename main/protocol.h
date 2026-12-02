@@ -6,6 +6,7 @@
 
 typedef struct {
     int led_on;
+    int button_pressed;
     unsigned command_count;
 } device_state_t;
 

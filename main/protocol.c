@@ -41,19 +41,22 @@ protocol_status_t protocol_handle(
     } else if (strcmp(command, "GET_LED_STATE") == 0) {
         message = state->led_on ? "LED: ON\n" : "LED: OFF\n";
 
+    } else if (strcmp(command, "GET_BUTTON_STATE") == 0) {
+        message = state->button_pressed
+            ? "BUTTON: PRESSED\n"
+            : "BUTTON: RELEASED\n";
+
     } else {
         message = "UNKNOWN COMMAND\n";
     }
 
     size_t length = strlen(message);
 
-    // Include one additional byte for the null terminator.
     if (length >= response_size) {
         response[0] = '\0';
         return PROTOCOL_BUFFER_TOO_SMALL;
     }
 
-    // The response fits, so we can safely complete the operation.
     memcpy(response, message, length + 1);
 
     state->led_on = next_led_state;
